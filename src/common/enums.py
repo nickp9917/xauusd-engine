@@ -1,0 +1,138 @@
+from enum import Enum
+
+
+class StructuralState(str, Enum):
+    """
+    Top-level classification of current market structure.
+    Classification logic is NOT yet implemented.
+    See StructureEngine._classify_structure() for the NotImplementedError placeholder.
+    """
+    Trend = "Trend"
+    Pullback = "Pullback"
+    Failed_Pullback = "Failed Pullback"
+    Transition = "Transition"
+    Range = "Range"
+    Chop = "Chop"
+
+
+class DirectionalContext(str, Enum):
+    """
+    Directional bias derived from structural state.
+    Classification logic is NOT yet implemented.
+    """
+    Bullish = "Bullish"
+    Bearish = "Bearish"
+    Neutral = "Neutral"
+
+
+class FractalPivotType(str, Enum):
+    """
+    Whether a confirmed fractal pivot is a swing high or swing low.
+    """
+    HIGH = "HIGH"
+    LOW = "LOW"
+
+
+class FPMode(str, Enum):
+    """
+    Failed Pullback emission mode for the Structure Engine.
+
+    PRIMARY  : structural_state = Failed Pullback is emitted when FP entry
+               conditions are met. full FP state is visible in outputs.
+    MODIFIER : structural_state never equals Failed Pullback. Instead,
+               failed_pullback_modifier_flag = True is set on the output
+               while structural_state remains as the prior non-FP state.
+               FP_MODE_MODIFIER must never emit Failed Pullback as
+               structural_state (locked schema rule).
+
+    Every StructureEngine instance must be explicitly constructed with one
+    of these two values. There is no global default.
+    The validation framework runs both modes on the same dataset.
+    """
+    PRIMARY  = "PRIMARY"
+    MODIFIER = "MODIFIER"
+
+
+class ThirtyMProfile(str, Enum):
+    """
+    30-minute structure profile classification for Layer 4 MTF analysis.
+    """
+    P1  = "P1"
+    P2  = "P2"
+    P3  = "P3"
+    P4  = "P4"
+    P5  = "P5"
+    P6  = "P6"
+    P7  = "P7"
+    P8  = "P8"
+    P9A = "P9A"
+    P9B = "P9B"
+
+
+class MatrixResult(str, Enum):
+    """
+    Result of the Layer 4 multi-timeframe alignment matrix evaluation.
+    """
+    PASS     = "PASS"
+    CONFLICT = "CONFLICT"
+
+
+class CandidateClass(str, Enum):
+    NONE          = "None"
+    OBSERVATIONAL = "Observational"
+    ACTIVE        = "Active"
+    DORMANT       = "Dormant"
+
+
+class TriggerSignal(str, Enum):
+    T0 = "T0"
+    T1 = "T1"
+    T2 = "T2"
+
+
+class DPStatus(str, Enum):
+    DP_PERMITTED  = "DP_PERMITTED"
+    DP_RESTRICTED = "DP_RESTRICTED"
+    DP_BLOCKED    = "DP_BLOCKED"
+
+
+class ReadinessState(str, Enum):
+    NO_SETUP         = "No Setup"
+    SETUP_DEVELOPING = "Setup Developing"
+    TRIGGER_PENDING  = "Trigger Pending"
+    CONTEXT_BLOCKED  = "Context Blocked"
+    READY            = "Ready"
+    RESTRICTED_READY = "Restricted-Ready"
+
+
+class ReadinessCause(str, Enum):
+    NONE                             = "NONE"
+    RDY_NO_CANDIDATE                 = "RDY_NO_CANDIDATE"
+    RDY_OBSERVATIONAL_ONLY           = "RDY_OBSERVATIONAL_ONLY"
+    RDY_TRIGGER_PENDING              = "RDY_TRIGGER_PENDING"
+    RDY_30M_DORMANT                  = "RDY_30M_DORMANT"
+    RDY_30M_FAILED_PULLBACK          = "RDY_30M_FAILED_PULLBACK"
+    RDY_30M_TRANSITION               = "RDY_30M_TRANSITION"
+    RDY_30M_RANGE                    = "RDY_30M_RANGE"
+    RDY_30M_UNSUPPORTIVE_PULLBACK    = "RDY_30M_UNSUPPORTIVE_PULLBACK"
+    RDY_30M_MODIFIER_PERMITTED_BLOCK = "RDY_30M_MODIFIER_PERMITTED_BLOCK"
+    RDY_POST_EVENT_RESET             = "RDY_POST_EVENT_RESET"
+    RDY_ZONE_INVALID                 = "RDY_ZONE_INVALID"
+    RDY_TRIGGER_SUSPENDED            = "RDY_TRIGGER_SUSPENDED"
+    RDY_RECOVERY_INCOMPLETE          = "RDY_RECOVERY_INCOMPLETE"
+
+
+class CandidateTransition(str, Enum):
+    NO_CHANGE          = "NO_CHANGE"
+    KEEP_OBSERVATIONAL = "KEEP_OBSERVATIONAL"
+    KEEP_ACTIVE        = "KEEP_ACTIVE"
+    KEEP_DORMANT       = "KEEP_DORMANT"
+    ACTIVE_TO_DORMANT  = "ACTIVE_TO_DORMANT"
+    DORMANT_TO_ACTIVE  = "DORMANT_TO_ACTIVE"
+    INVALIDATE_ALL     = "INVALIDATE_ALL"
+
+
+class AuthorizationResult(str, Enum):
+    AUTHORIZED                  = "Authorized"
+    AUTHORIZED_WITH_RESTRICTION = "Authorized with Restriction"
+    NOT_AUTHORIZED              = "Not Authorized"

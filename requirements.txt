@@ -1,0 +1,4 @@
+requests>=2.31.0      # Raw HTTP calls to OANDA REST API
+python-dotenv>=1.0.0  # Loads credentials from .env
+pandas>=2.0.0         # OHLCV DataFrame output
+pydantic>=2.0.0       # Typed schema models for Layer 3 output
