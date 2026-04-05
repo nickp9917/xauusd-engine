@@ -136,3 +136,28 @@ class AuthorizationResult(str, Enum):
     AUTHORIZED                  = "Authorized"
     AUTHORIZED_WITH_RESTRICTION = "Authorized with Restriction"
     NOT_AUTHORIZED              = "Not Authorized"
+
+
+class ZoneQuality(str, Enum):
+    ZONE_VALID   = "ZONE_VALID"
+    ZONE_INVALID = "ZONE_INVALID"
+
+
+class TriggerSuspensionSource(str, Enum):
+    NONE                        = "NONE"
+    ZONE_INVALID                = "ZONE_INVALID"
+    TRIGGER_ENGINE_MODE_UNUSABLE = "TRIGGER_ENGINE_MODE_UNUSABLE"
+
+
+class UsabilityClass(str, Enum):
+    NO_CANDIDATE               = "NoCandidate"
+    OBSERVATIONAL_NOT_TRIGGERABLE = "Observational-NotTriggerable"
+    ACTIVE_TRIGGERABLE         = "Active-Triggerable"
+    OBSERVATIONAL_SUSPENDED    = "Observational-Suspended"
+    ACTIVE_SUSPENDED           = "Active-Suspended"
+    DORMANT_NOT_TRIGGERABLE    = "Dormant-NotTriggerable"
+
+
+class CandidateEvent(str, Enum):
+    NONE       = "NONE"
+    CND_EXPIRY = "CND_EXPIRY"

@@ -9,6 +9,7 @@ from src.common.enums import (
     ThirtyMProfile, MatrixResult,
     CandidateClass, TriggerSignal, DPStatus,
     ReadinessState, ReadinessCause, AuthorizationResult,
+    ZoneQuality, TriggerSuspensionSource, UsabilityClass, CandidateEvent,
 )
 
 
@@ -204,3 +205,67 @@ class Layer5Output(BaseModel):
     readiness_cause:      ReadinessCause
     authorization_result: AuthorizationResult
     updated_candidate:    CandidateState
+
+
+class Layer6CandidateState(BaseModel):
+    """
+    Per-bar candidate state carried across bar boundaries by the Layer 6 engine.
+
+    Attributes
+    ----------
+    candidate_class              : Current lifecycle class.
+    observational_age            : Bars elapsed as Observational (0 on creation bar).
+                                   Reset to 0 on upgrade to Active; not inherited.
+    dormant_age                  : Bars elapsed as Dormant (0 on ACTIVE_TO_DORMANT bar).
+                                   Reset to 0 on DORMANT_TO_ACTIVE; not inherited.
+    dormant_reactivation_eligible: True when ACTIVE_TO_DORMANT sets Dormant; cleared
+                                   to False on DORMANT_TO_ACTIVE.
+    bar_index_created            : Bar index of initial candidate creation (-1 = none).
+    """
+    candidate_class:               CandidateClass = CandidateClass.NONE
+    observational_age:             int             = 0
+    dormant_age:                   int             = 0
+    dormant_reactivation_eligible: bool            = False
+    bar_index_created:             int             = -1
+
+
+class Layer6Input(BaseModel):
+    """
+    Full input bundle consumed by the Layer 6 engine per bar.
+
+    Attributes
+    ----------
+    mtf_output               : Layer 4 MTFOutput for the current bar.
+    trigger                  : Normalized trigger signal (T0/T1/T2).
+    dp_status                : DP gate status.
+    zone_quality             : Upstream zone quality (ZONE_VALID / ZONE_INVALID).
+    trigger_suspension_source: Upstream trigger suspension source.
+    prior_candidate          : Layer 6 candidate state from the prior bar.
+    hard_block_active        : Gates initial candidate creation.
+    shock_block_active       : Gates initial candidate creation.
+    """
+    mtf_output:                MTFOutput
+    trigger:                   TriggerSignal
+    dp_status:                 DPStatus
+    zone_quality:              ZoneQuality
+    trigger_suspension_source: TriggerSuspensionSource
+    prior_candidate:           Layer6CandidateState
+    hard_block_active:         bool
+    shock_block_active:        bool
+
+
+class Layer6Output(BaseModel):
+    """
+    Output produced by the Layer 6 engine for a single bar evaluation.
+
+    Attributes
+    ----------
+    bar_index         : Integer positional index of the evaluated M30 bar.
+    usability         : Operational usability classification.
+    event             : CND_EXPIRY when expiry fired this bar, else NONE.
+    updated_candidate : Candidate state to pass as prior_candidate next bar.
+    """
+    bar_index:         int
+    usability:         UsabilityClass
+    event:             CandidateEvent
+    updated_candidate: Layer6CandidateState
