@@ -4,12 +4,16 @@ from typing import Optional
 import pandas as pd
 from pydantic import BaseModel, ConfigDict
 
+from decimal import Decimal
+
 from src.common.enums import (
     FractalPivotType, StructuralState, DirectionalContext, FPMode,
     ThirtyMProfile, MatrixResult,
     CandidateClass, TriggerSignal, DPStatus,
     ReadinessState, ReadinessCause, AuthorizationResult,
     ZoneQuality, TriggerSuspensionSource, UsabilityClass, CandidateEvent,
+    ZoneState, Direction, RawTriggerSignal,
+    TriggerState, NormalizedTrigger, DegradationClass, TriggerDiagnosticReason,
 )
 
 
@@ -269,3 +273,117 @@ class Layer6Output(BaseModel):
     usability:         UsabilityClass
     event:             CandidateEvent
     updated_candidate: Layer6CandidateState
+
+
+# ---------------------------------------------------------------------------
+# Layer 7 — 5M Trigger Engine
+# ---------------------------------------------------------------------------
+
+class Layer7TriggerState(BaseModel):
+    """
+    Carry-forward trigger state passed between bars for a single direction.
+
+    Attributes
+    ----------
+    trigger_state                         : Raw 4-value trigger lifecycle state.
+    trigger_age                           : Accumulated age in closed-bar units
+                                            (fixed decimal, 1dp). 0.0 when no
+                                            live trigger.
+    non_severe_degradation_active_prior_bar: True if DEG_MILD or DEG_INTERMEDIATE
+                                            was active on the previous bar.
+                                            Used for persistence invalidation.
+    prior_zone_state                      : ZoneState from the previous bar.
+                                            Used for suspension-resolution
+                                            transition detection (Case A).
+    prior_candidate_class                 : CandidateClass from the previous bar.
+                                            Used for dormancy-termination detection.
+    """
+    trigger_state:                          TriggerState    = TriggerState.NO_TRIGGER
+    trigger_age:                            Decimal         = Decimal("0.0")
+    non_severe_degradation_active_prior_bar: bool           = False
+    prior_zone_state:                       ZoneState       = ZoneState.ZONE_INVALID
+    prior_candidate_class:                  CandidateClass  = CandidateClass.NONE
+
+
+class Layer7Input(BaseModel):
+    """
+    Full input bundle consumed by the Layer 7 engine per bar, per direction.
+
+    Attributes
+    ----------
+    bar_index                                 : Integer positional index of the
+                                                evaluated 5M bar.
+    direction                                 : Evaluated direction (LONG / SHORT).
+    candidate_class                           : Current candidate lifecycle class
+                                                from Layer 6.
+    candidate_usability                       : Usability classification from Layer 6.
+    active_class_eligible                     : Upstream resolved boolean.
+    higher_structure_support_intact           : Upstream resolved boolean. True iff
+                                                4H and 1H both compatible and no
+                                                matrix conflicts and DP not blocked.
+    four_hour_directionally_compatible        : Upstream resolved boolean.
+    one_hour_directionally_compatible         : Upstream resolved boolean.
+    zone_state                                : Authoritative 3-value zone state.
+    five_minute_structural_state_current      : 5M StructuralState on this bar.
+    five_minute_structural_state_prior        : 5M StructuralState on the prior bar.
+    five_minute_directional_context_current   : 5M DirectionalContext on this bar.
+    five_minute_directional_context_prior     : 5M DirectionalContext on the prior bar.
+    five_minute_failed_pullback_trigger_permitted: True when a Failed Pullback state
+                                                is permitted as trigger-confirming
+                                                for the evaluated direction. Resolved
+                                                upstream; Layer 7 consumes only.
+    explicit_candidate_invalidation_active    : Upstream resolved boolean. True when
+                                                explicit candidate invalidation is
+                                                active on the current bar.
+    execution_consumed_trigger                : True when execution log is attached
+                                                before bar-close evaluation and records
+                                                trigger consumption this bar.
+    prior_trigger_state                       : Carry-forward state from the prior bar.
+    """
+    bar_index:                                    int
+    direction:                                    Direction
+    candidate_class:                              CandidateClass
+    candidate_usability:                          UsabilityClass
+    active_class_eligible:                        bool
+    higher_structure_support_intact:              bool
+    four_hour_directionally_compatible:           bool
+    one_hour_directionally_compatible:            bool
+    zone_state:                                   ZoneState
+    five_minute_structural_state_current:         StructuralState
+    five_minute_structural_state_prior:           StructuralState
+    five_minute_directional_context_current:      DirectionalContext
+    five_minute_directional_context_prior:        DirectionalContext
+    five_minute_failed_pullback_trigger_permitted: bool
+    explicit_candidate_invalidation_active:       bool
+    execution_consumed_trigger:                   bool
+    prior_trigger_state:                          Layer7TriggerState
+
+
+class Layer7Output(BaseModel):
+    """
+    Output produced by the Layer 7 engine for a single bar / direction evaluation.
+
+    Attributes
+    ----------
+    bar_index                         : Integer positional index of the evaluated bar.
+    direction                         : Evaluated direction.
+    trigger_state_raw                 : Internal 4-value trigger lifecycle state.
+    trigger_state_normalized          : 3-value readiness view consumed by
+                                        downstream layers.
+    trigger_age                       : Accumulated age scalar (fixed decimal, 1dp).
+    degradation_class                 : Degradation severity classified this bar.
+    diagnostic_reason                 : Reason code for trigger state change, or None.
+    execution_consumed_trigger_rejected: True only when late consumption rule fired.
+    execution_consumed_trigger_late   : True only when late consumption rule fired.
+    updated_trigger_state             : Carry-forward state for the next bar.
+    """
+    bar_index:                          int
+    direction:                          Direction
+    trigger_state_raw:                  TriggerState
+    trigger_state_normalized:           NormalizedTrigger
+    trigger_age:                        Decimal
+    degradation_class:                  DegradationClass
+    diagnostic_reason:                  Optional[TriggerDiagnosticReason] = None
+    execution_consumed_trigger_rejected: bool
+    execution_consumed_trigger_late:    bool
+    updated_trigger_state:              Layer7TriggerState

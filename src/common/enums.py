@@ -161,3 +161,47 @@ class UsabilityClass(str, Enum):
 class CandidateEvent(str, Enum):
     NONE       = "NONE"
     CND_EXPIRY = "CND_EXPIRY"
+
+
+class ZoneState(str, Enum):
+    ZONE_STRONG   = "ZONE_STRONG"
+    ZONE_DEGRADED = "ZONE_DEGRADED"
+    ZONE_INVALID  = "ZONE_INVALID"
+
+
+class Direction(str, Enum):
+    LONG  = "LONG"
+    SHORT = "SHORT"
+
+
+class RawTriggerSignal(str, Enum):
+    RAW_TRIGGER_NONE           = "RAW_TRIGGER_NONE"
+    RAW_TRIGGER_BULLISH_SHIFT  = "RAW_TRIGGER_BULLISH_SHIFT"
+    RAW_TRIGGER_BEARISH_SHIFT  = "RAW_TRIGGER_BEARISH_SHIFT"
+
+
+class TriggerState(str, Enum):
+    NO_TRIGGER = "No Trigger"
+    CONFIRMED  = "Trigger Confirmed"
+    SUSPENDED  = "Trigger Suspended"
+    AGED_OUT   = "Trigger Aged-Out"
+
+
+class NormalizedTrigger(str, Enum):
+    CONFIRMED = "confirmed"
+    ABSENT    = "absent"
+    SUSPENDED = "suspended"
+
+
+class DegradationClass(str, Enum):
+    NONE             = "NONE"
+    DEG_INTERMEDIATE = "DEG_INTERMEDIATE"
+    DEG_MILD         = "DEG_MILD"
+    DEG_SEVERE       = "DEG_SEVERE"
+
+
+class TriggerDiagnosticReason(str, Enum):
+    TRG_DECAY                          = "TRG_DECAY"
+    TRG_INVALIDATE                     = "TRG_INVALIDATE"
+    TRG_DORMANCY_TERMINATION           = "TRG_DORMANCY_TERMINATION"
+    TRG_CONSUMPTION_AFTER_TRIGGER_DEATH = "TRG_CONSUMPTION_AFTER_TRIGGER_DEATH"
