@@ -90,7 +90,8 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
     prior = inp.prior_trigger_state
     state: TriggerState = prior.trigger_state
     age: Decimal = prior.trigger_age
-    diagnostic: TriggerDiagnosticReason | None = None
+    structural_diagnostic: TriggerDiagnosticReason | None = None
+    execution_diagnostic: TriggerDiagnosticReason | None = None
     degradation: DegradationClass = DegradationClass.NONE
     rejected: bool = False
     late: bool = False
@@ -99,13 +100,13 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
     # Step 1 — Dormancy termination
     # -----------------------------------------------------------------------
     if (
-        state == TriggerState.CONFIRMED
+        state in (TriggerState.CONFIRMED, TriggerState.SUSPENDED)
         and prior.prior_candidate_class == CandidateClass.ACTIVE
         and inp.candidate_class == CandidateClass.DORMANT
     ):
         state = TriggerState.NO_TRIGGER
         age = TRIGGER_AGE_RESET
-        diagnostic = _overwrite(diagnostic, TriggerDiagnosticReason.TRG_DORMANCY_TERMINATION)
+        structural_diagnostic = _overwrite(structural_diagnostic, TriggerDiagnosticReason.TRG_DORMANCY_TERMINATION)
 
     # -----------------------------------------------------------------------
     # Step 2 — Structure-trigger coupling
@@ -117,7 +118,7 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
     ):
         state = TriggerState.NO_TRIGGER
         age = TRIGGER_AGE_RESET
-        diagnostic = _overwrite(diagnostic, TriggerDiagnosticReason.TRG_INVALIDATE)
+        structural_diagnostic = _overwrite(structural_diagnostic, TriggerDiagnosticReason.TRG_INVALIDATE)
 
     # -----------------------------------------------------------------------
     # Step 3 — Suspension resolution
@@ -129,7 +130,7 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
             current_zone_state=inp.zone_state,
             prior_zone_state=prior.prior_zone_state,
         )
-        diagnostic = _overwrite(diagnostic, susp_diag)
+        structural_diagnostic = _overwrite(structural_diagnostic, susp_diag)
 
     # -----------------------------------------------------------------------
     # Step 4 — Raw trigger signal (formation only)
@@ -168,7 +169,7 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
         if degradation == DegradationClass.DEG_SEVERE:
             state = TriggerState.NO_TRIGGER
             age = TRIGGER_AGE_RESET
-            diagnostic = _overwrite(diagnostic, TriggerDiagnosticReason.TRG_INVALIDATE)
+            structural_diagnostic = _overwrite(structural_diagnostic, TriggerDiagnosticReason.TRG_INVALIDATE)
         else:
             # Age accumulation: only on bars where trigger was already confirmed
             # (on the confirmation bar itself, age stays at 0.0)
@@ -183,11 +184,11 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
             if non_severe and prior.non_severe_degradation_active_prior_bar:
                 state = TriggerState.NO_TRIGGER
                 age = TRIGGER_AGE_RESET
-                diagnostic = _overwrite(diagnostic, TriggerDiagnosticReason.TRG_INVALIDATE)
+                structural_diagnostic = _overwrite(structural_diagnostic, TriggerDiagnosticReason.TRG_INVALIDATE)
             else:
                 # Expiry check (>= 3.0)
                 state, age, expiry_diag = apply_expiry(age)
-                diagnostic = _overwrite(diagnostic, expiry_diag)
+                structural_diagnostic = _overwrite(structural_diagnostic, expiry_diag)
 
     # -----------------------------------------------------------------------
     # Step 8 — Timely execution consumption
@@ -204,10 +205,12 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
     if inp.execution_consumed_trigger and not timely_consumed:
         rejected = True
         late = True
-        diagnostic = _overwrite(
-            diagnostic,
-            TriggerDiagnosticReason.TRG_CONSUMPTION_AFTER_TRIGGER_DEATH,
-        )
+        execution_diagnostic = TriggerDiagnosticReason.TRG_CONSUMPTION_AFTER_TRIGGER_DEATH
+
+    # -----------------------------------------------------------------------
+    # Merge diagnostics (highest priority wins)
+    # -----------------------------------------------------------------------
+    diagnostic_reason = _overwrite(structural_diagnostic, execution_diagnostic)
 
     # -----------------------------------------------------------------------
     # Build carry-forward state
@@ -232,7 +235,9 @@ def evaluate(inp: Layer7Input) -> Layer7Output:
         trigger_state_normalized=_normalize(state),
         trigger_age=age,
         degradation_class=degradation,
-        diagnostic_reason=diagnostic,
+        diagnostic_reason=diagnostic_reason,
+        structural_diagnostic_reason=structural_diagnostic,
+        execution_diagnostic_reason=execution_diagnostic,
         execution_consumed_trigger_rejected=rejected,
         execution_consumed_trigger_late=late,
         updated_trigger_state=updated,

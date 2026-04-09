@@ -384,6 +384,8 @@ class Layer7Output(BaseModel):
     trigger_age:                        Decimal
     degradation_class:                  DegradationClass
     diagnostic_reason:                  Optional[TriggerDiagnosticReason] = None
+    structural_diagnostic_reason:       Optional[TriggerDiagnosticReason] = None
+    execution_diagnostic_reason:        Optional[TriggerDiagnosticReason] = None
     execution_consumed_trigger_rejected: bool
     execution_consumed_trigger_late:    bool
     updated_trigger_state:              Layer7TriggerState

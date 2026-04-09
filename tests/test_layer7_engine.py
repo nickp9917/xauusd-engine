@@ -109,6 +109,8 @@ def test_output_is_layer7output_with_all_fields():
     assert isinstance(out.execution_consumed_trigger_rejected, bool)
     assert isinstance(out.execution_consumed_trigger_late, bool)
     assert isinstance(out.updated_trigger_state, Layer7TriggerState)
+    assert out.structural_diagnostic_reason is None
+    assert out.execution_diagnostic_reason is None
 
 
 def test_bar_index_echoed():
@@ -363,6 +365,34 @@ def test_no_dormancy_termination_when_prior_was_not_active():
     assert out.diagnostic_reason != TriggerDiagnosticReason.TRG_DORMANCY_TERMINATION
 
 
+def test_dormancy_termination_kills_suspended_trigger():
+    # Revision 1: prior SUSPENDED + prior_candidate_class=ACTIVE + current=DORMANT → NO_TRIGGER
+    out = evaluate(_inp(
+        candidate_class=CandidateClass.DORMANT,
+        candidate_usability=UsabilityClass.DORMANT_NOT_TRIGGERABLE,
+        prior_trigger_state=_prior(
+            trigger_state=TriggerState.SUSPENDED,
+            trigger_age=Decimal("0.0"),
+            prior_candidate_class=CandidateClass.ACTIVE,
+        ),
+    ))
+    assert out.trigger_state_raw == TriggerState.NO_TRIGGER
+    assert out.diagnostic_reason == TriggerDiagnosticReason.TRG_DORMANCY_TERMINATION
+
+
+def test_dormancy_termination_suspended_age_resets():
+    out = evaluate(_inp(
+        candidate_class=CandidateClass.DORMANT,
+        candidate_usability=UsabilityClass.DORMANT_NOT_TRIGGERABLE,
+        prior_trigger_state=_prior(
+            trigger_state=TriggerState.SUSPENDED,
+            trigger_age=Decimal("0.0"),
+            prior_candidate_class=CandidateClass.ACTIVE,
+        ),
+    ))
+    assert out.trigger_age == Decimal("0.0")
+
+
 # ---------------------------------------------------------------------------
 # DEG_SEVERE — immediate invalidation
 # ---------------------------------------------------------------------------
@@ -517,3 +547,76 @@ def test_updated_trigger_state_carries_zone_state_forward():
 def test_updated_trigger_state_carries_candidate_class_forward():
     out = evaluate(_inp(candidate_class=CandidateClass.ACTIVE))
     assert out.updated_trigger_state.prior_candidate_class == CandidateClass.ACTIVE
+
+
+# ---------------------------------------------------------------------------
+# Revision 2 — structural_diagnostic_reason and execution_diagnostic_reason
+# ---------------------------------------------------------------------------
+
+def test_structural_diagnostic_populated_on_structural_death():
+    # DEG_SEVERE kills trigger → structural_diagnostic = TRG_INVALIDATE
+    out = evaluate(_inp(
+        four_hour_directionally_compatible=False,
+        active_class_eligible=True,
+        candidate_class=CandidateClass.ACTIVE,
+        prior_trigger_state=_prior(trigger_state=TriggerState.CONFIRMED),
+    ))
+    assert out.structural_diagnostic_reason == TriggerDiagnosticReason.TRG_INVALIDATE
+    assert out.execution_diagnostic_reason is None
+
+
+def test_structural_diagnostic_populated_on_decay():
+    # Age expires → structural_diagnostic = TRG_DECAY
+    out = evaluate(_inp(prior_trigger_state=_prior(
+        trigger_state=TriggerState.CONFIRMED,
+        trigger_age=Decimal("2.0"),
+    )))
+    assert out.structural_diagnostic_reason == TriggerDiagnosticReason.TRG_DECAY
+    assert out.execution_diagnostic_reason is None
+
+
+def test_execution_diagnostic_populated_on_late_consumption():
+    # Dead trigger consumed late → execution_diagnostic = TRG_CONSUMPTION_AFTER_TRIGGER_DEATH
+    out = evaluate(_inp(
+        execution_consumed_trigger=True,
+        prior_trigger_state=_prior(trigger_state=TriggerState.NO_TRIGGER),
+    ))
+    assert out.execution_diagnostic_reason == TriggerDiagnosticReason.TRG_CONSUMPTION_AFTER_TRIGGER_DEATH
+    assert out.structural_diagnostic_reason is None
+
+
+def test_both_diagnostics_preserved_when_structural_death_and_late_consumption_coincide():
+    # DEG_SEVERE kills trigger; execution layer also tries to consume → both diagnostics set
+    out = evaluate(_inp(
+        four_hour_directionally_compatible=False,
+        active_class_eligible=True,
+        candidate_class=CandidateClass.ACTIVE,
+        execution_consumed_trigger=True,
+        prior_trigger_state=_prior(trigger_state=TriggerState.CONFIRMED),
+    ))
+    assert out.structural_diagnostic_reason == TriggerDiagnosticReason.TRG_INVALIDATE
+    assert out.execution_diagnostic_reason == TriggerDiagnosticReason.TRG_CONSUMPTION_AFTER_TRIGGER_DEATH
+    assert out.diagnostic_reason == TriggerDiagnosticReason.TRG_CONSUMPTION_AFTER_TRIGGER_DEATH
+
+
+def test_diagnostic_reason_is_execution_when_both_fire():
+    # diagnostic_reason must remain the highest-priority merged view
+    out = evaluate(_inp(
+        four_hour_directionally_compatible=False,
+        active_class_eligible=True,
+        candidate_class=CandidateClass.ACTIVE,
+        execution_consumed_trigger=True,
+        prior_trigger_state=_prior(trigger_state=TriggerState.CONFIRMED),
+    ))
+    assert out.diagnostic_reason == TriggerDiagnosticReason.TRG_CONSUMPTION_AFTER_TRIGGER_DEATH
+
+
+def test_no_structural_diagnostic_on_timely_consumption():
+    # Clean consumption of live trigger → no structural or execution diagnostic
+    out = evaluate(_inp(
+        execution_consumed_trigger=True,
+        prior_trigger_state=_prior(trigger_state=TriggerState.CONFIRMED),
+    ))
+    assert out.structural_diagnostic_reason is None
+    assert out.execution_diagnostic_reason is None
+    assert out.diagnostic_reason is None
