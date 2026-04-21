@@ -4,10 +4,39 @@ from src.common.enums import CandidateClass, DPStatus, ThirtyMProfile
 from src.common.schemas import Layer6CandidateState, MTFOutput
 
 _P1_P3 = frozenset({ThirtyMProfile.P1, ThirtyMProfile.P2, ThirtyMProfile.P3})
+
+_DORMANT_TRIGGER_PROFILES: frozenset = frozenset({
+    ThirtyMProfile.P4, ThirtyMProfile.P5,
+    ThirtyMProfile.P6, ThirtyMProfile.P7,
+})
 _CANDIDATE_ALLOWED_PROFILES = frozenset({
     ThirtyMProfile.P1, ThirtyMProfile.P2, ThirtyMProfile.P3,
     ThirtyMProfile.P4, ThirtyMProfile.P5, ThirtyMProfile.P6, ThirtyMProfile.P7,
 })
+
+
+def apply_active_to_dormant(
+    state: Layer6CandidateState,
+    profile: ThirtyMProfile,
+) -> Layer6CandidateState:
+    """
+    ACTIVE_TO_DORMANT: fires when an Active candidate's 30M profile exits P1–P3.
+    Guard: candidate_class must be ACTIVE and profile must be in {P4, P5, P6, P7}.
+    Preserves bar_index_created, candidate_invalidation_boundary, recovery_reference_level.
+    """
+    if state.candidate_class != CandidateClass.ACTIVE:
+        return state
+    if profile not in _DORMANT_TRIGGER_PROFILES:
+        return state
+    return Layer6CandidateState(
+        candidate_class=CandidateClass.DORMANT,
+        observational_age=0,
+        dormant_age=0,
+        dormant_reactivation_eligible=True,
+        bar_index_created=state.bar_index_created,
+        candidate_invalidation_boundary=state.candidate_invalidation_boundary,
+        recovery_reference_level=state.recovery_reference_level,
+    )
 
 
 def compute_active_class_eligible(

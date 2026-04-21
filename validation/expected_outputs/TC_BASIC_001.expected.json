@@ -1,0 +1,94 @@
+{
+  "test_case_id": "TC_BASIC_001",
+  "title": "Clean authorization path — AUTHORIZED via DP_PERMITTED + READY + MACRO_CLEAR",
+  "scope": "Layers 3-9",
+  "behavioral_control_mode": "ENABLED",
+  "price_precision": 2,
+  "timezone": "UTC",
+  "bar_count": 2,
+  "bars": [
+    {
+      "bar_index": 1,
+      "bar_timestamp": "2024-01-02T10:00:00+00:00",
+      "candidate_lifecycle": {
+        "candidate_present": true,
+        "candidate_class": "Active",
+        "candidate_invalidation_boundary": 1995.00,
+        "recovery_reference_level": null,
+        "candidate_lifecycle_events": [
+          {
+            "candidate_id": "cnd_001",
+            "bar_index": 1,
+            "bar_timestamp": "2024-01-02T10:00:00+00:00",
+            "event_type": "CND_CREATE"
+          }
+        ]
+      },
+      "trigger_state": {
+        "trigger_state_raw": "Confirmed",
+        "trigger_age": 0,
+        "degradation_class": null,
+        "diagnostic_reason": null,
+        "structural_diagnostic_reason": null,
+        "execution_diagnostic_reason": null,
+        "execution_consumed_trigger_rejected": false,
+        "execution_consumed_trigger_late": false
+      },
+      "readiness": {
+        "readiness_state": "Ready",
+        "readiness_cause": "NONE",
+        "pre_overlay_readiness_state": "Ready",
+        "pre_overlay_readiness_cause": "NONE",
+        "overlay_applied": false,
+        "recovery_exception_applied": false,
+        "overlay_reason": null
+      },
+      "authorization": {
+        "authorization_state": "Authorized",
+        "technical_authorization_state": "Authorized",
+        "macro_regime_applied": "MACRO_CLEAR",
+        "macro_reducer_fired": false,
+        "sanity_failure": false,
+        "sanity_cause": null
+      }
+    },
+    {
+      "bar_index": 2,
+      "bar_timestamp": "2024-01-02T10:05:00+00:00",
+      "candidate_lifecycle": {
+        "candidate_present": true,
+        "candidate_class": "Active",
+        "candidate_invalidation_boundary": 1995.00,
+        "recovery_reference_level": null,
+        "candidate_lifecycle_events": []
+      },
+      "trigger_state": {
+        "trigger_state_raw": "Confirmed",
+        "trigger_age": 1,
+        "degradation_class": null,
+        "diagnostic_reason": null,
+        "structural_diagnostic_reason": null,
+        "execution_diagnostic_reason": null,
+        "execution_consumed_trigger_rejected": false,
+        "execution_consumed_trigger_late": false
+      },
+      "readiness": {
+        "readiness_state": "Ready",
+        "readiness_cause": "NONE",
+        "pre_overlay_readiness_state": "Ready",
+        "pre_overlay_readiness_cause": "NONE",
+        "overlay_applied": false,
+        "recovery_exception_applied": false,
+        "overlay_reason": null
+      },
+      "authorization": {
+        "authorization_state": "Authorized",
+        "technical_authorization_state": "Authorized",
+        "macro_regime_applied": "MACRO_CLEAR",
+        "macro_reducer_fired": false,
+        "sanity_failure": false,
+        "sanity_cause": null
+      }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ from src.common.enums import CandidateClass, CandidateEvent
 from src.common.schemas import Layer6CandidateState, Layer6Input, Layer6Output
 from src.layer6_candidate.age import increment_age
 from src.layer6_candidate.creation import (
+    apply_active_to_dormant,
     try_create_candidate,
     try_reactivate_dormant,
     try_upgrade_observational_to_active,
@@ -68,8 +69,11 @@ def evaluate(inp: Layer6Input) -> Layer6Output:
     # Bucket 6 — upgrade / reactivation / new candidate (generational independence)
     # -----------------------------------------------------------------------
 
+    # Step 6-pre: ACTIVE_TO_DORMANT — demote Active candidate if profile exits P1–P3
+    existing_post = apply_active_to_dormant(state_b5, profile)
+
     # Step 6a: attempt upgrade of existing Observational → Active
-    existing_post = try_upgrade_observational_to_active(state_b5, profile, dp_status)
+    existing_post = try_upgrade_observational_to_active(existing_post, profile, dp_status)
 
     # Step 6b: attempt Dormant → Active reactivation
     existing_post = try_reactivate_dormant(existing_post, profile, dp_status)

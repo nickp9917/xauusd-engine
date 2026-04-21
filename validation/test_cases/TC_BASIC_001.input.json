@@ -1,0 +1,31 @@
+{
+  "test_case_id": "TC_BASIC_001",
+  "title": "Clean authorization path — AUTHORIZED via DP_PERMITTED + READY + MACRO_CLEAR",
+  "scope": "Layers 3-9",
+  "behavioral_control_mode": "ENABLED",
+  "price_precision": 2,
+  "timezone": "UTC",
+  "bar_count": 2,
+  "bars": [
+    {
+      "bar_index": 1,
+      "bar_timestamp": "2024-01-02T10:00:00+00:00",
+      "direction": "long",
+      "macro_regime": "MACRO_CLEAR",
+      "bar_open": 2000.00,
+      "bar_high": 2010.00,
+      "bar_low": 1995.00,
+      "bar_close": 2005.00
+    },
+    {
+      "bar_index": 2,
+      "bar_timestamp": "2024-01-02T10:05:00+00:00",
+      "direction": "long",
+      "macro_regime": "MACRO_CLEAR",
+      "bar_open": 2005.00,
+      "bar_high": 2015.00,
+      "bar_low": 2000.00,
+      "bar_close": 2010.00
+    }
+  ]
+}

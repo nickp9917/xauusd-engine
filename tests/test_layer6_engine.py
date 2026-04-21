@@ -247,12 +247,12 @@ def test_trigger_engine_mode_unusable_suspends_active():
 # ---------------------------------------------------------------------------
 
 def test_existing_degradation_does_not_suppress_new_candidate():
-    # Prior Active + P4 → no upgrade (Active stays Active through bucket 6
-    # since Active on P4 has no downgrade in Layer 6 — only Layer 5 has Table C).
-    # Actually in L6: existing Active + P4 → Active not upgraded/reactivated → stays Active.
-    # Active supersedes new Obs. Verify Active is operative.
+    # Prior Active + P4 → ACTIVE_TO_DORMANT fires (profile in {P4,P5,P6,P7}).
+    # Dormant cannot reactivate on P4 (not P1–P3). Generational independence
+    # creates a new Observational (P4 is obs_eligible). Observational (priority 2)
+    # supersedes Dormant (priority 1). New candidate is NOT suppressed.
     out = evaluate(_inp(ThirtyMProfile.P4, prior=_active(bar=0), bar_index=5))
-    assert out.updated_candidate.candidate_class == CandidateClass.ACTIVE
+    assert out.updated_candidate.candidate_class == CandidateClass.OBSERVATIONAL
 
 
 def test_new_candidate_created_on_expiry_bar():

@@ -15,6 +15,7 @@ from src.common.enums import (
     ZoneState, Direction, RawTriggerSignal,
     TriggerState, NormalizedTrigger, DegradationClass, TriggerDiagnosticReason,
     AuthorizationState, AuthorizationSanityCause, MacroRegime,
+    CandidateChurnEventType,
 )
 
 
@@ -360,6 +361,7 @@ class Layer7Input(BaseModel):
     explicit_candidate_invalidation_active:       bool
     execution_consumed_trigger:                   bool
     prior_trigger_state:                          Layer7TriggerState
+    transition_boundary_approach_active:          Optional[bool]          = None
 
 
 class Layer7Output(BaseModel):
@@ -484,3 +486,10 @@ class Layer9Output(BaseModel):
     macro_reducer_fired:          bool
     sanity_failure:               bool
     sanity_cause:                 Optional[AuthorizationSanityCause]
+
+
+class CandidateChurnEvent(BaseModel):
+    candidate_id:  str
+    bar_index:     int
+    bar_timestamp: str  # ISO-8601 UTC string
+    event_type:    CandidateChurnEventType

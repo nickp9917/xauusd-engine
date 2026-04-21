@@ -1,0 +1,21 @@
+{
+  "test_case_id": "TC_MACRO_002",
+  "title": "Macro RESTRICTED downgrade — AUTHORIZED becomes AUTHORIZED_WITH_RESTRICTION",
+  "scope": "Layers 3-9",
+  "behavioral_control_mode": "ENABLED",
+  "price_precision": 2,
+  "timezone": "UTC",
+  "bar_count": 1,
+  "bars": [
+    {
+      "bar_index": 1,
+      "bar_timestamp": "2024-01-03T10:00:00+00:00",
+      "direction": "long",
+      "macro_regime": "MACRO_RESTRICTED",
+      "bar_open": 2000.00,
+      "bar_high": 2010.00,
+      "bar_low": 1995.00,
+      "bar_close": 2005.00
+    }
+  ]
+}

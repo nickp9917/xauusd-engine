@@ -150,7 +150,13 @@ def classify_degradation(
     # Tentative non-severe classification used by next_risk computation.
     # These are evaluated without the DEG_SEVERE override applied yet
     # (DEG_SEVERE is the result, so it cannot gate its own inputs).
-    deg_intermediate_tentative = hsi and transition_boundary_approach_active(inp)
+    # Honor per-bar override if set; otherwise derive from 5M structural states.
+    tba = (
+        inp.transition_boundary_approach_active
+        if inp.transition_boundary_approach_active is not None
+        else transition_boundary_approach_active(inp)
+    )
+    deg_intermediate_tentative = hsi and tba
     deg_mild_tentative         = not hsi and four_h and not one_h
 
     next_risk = next_deterioration_candidate_invalidation_risk(
