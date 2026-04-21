@@ -52,6 +52,8 @@ def try_create_candidate(
     hard_block_active: bool,
     shock_block_active: bool,
     prior_candidate: Layer6CandidateState,
+    candidate_invalidation_boundary: float | None = None,
+    recovery_reference_level: float | None = None,
 ) -> Layer6CandidateState | None:
     """
     Attempt to create a new candidate in bucket 6 under generational independence.
@@ -75,6 +77,8 @@ def try_create_candidate(
             dormant_age=0,
             dormant_reactivation_eligible=False,
             bar_index_created=bar_index,
+            candidate_invalidation_boundary=candidate_invalidation_boundary,
+            recovery_reference_level=recovery_reference_level,
         )
 
     if obs_eligible:
@@ -84,6 +88,8 @@ def try_create_candidate(
             dormant_age=0,
             dormant_reactivation_eligible=False,
             bar_index_created=bar_index,
+            candidate_invalidation_boundary=candidate_invalidation_boundary,
+            recovery_reference_level=recovery_reference_level,
         )
 
     return None

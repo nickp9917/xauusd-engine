@@ -14,6 +14,7 @@ from src.common.enums import (
     ZoneQuality, TriggerSuspensionSource, UsabilityClass, CandidateEvent,
     ZoneState, Direction, RawTriggerSignal,
     TriggerState, NormalizedTrigger, DegradationClass, TriggerDiagnosticReason,
+    AuthorizationState, AuthorizationSanityCause, MacroRegime,
 )
 
 
@@ -231,6 +232,8 @@ class Layer6CandidateState(BaseModel):
     dormant_age:                   int             = 0
     dormant_reactivation_eligible: bool            = False
     bar_index_created:             int             = -1
+    candidate_invalidation_boundary: Optional[float] = None
+    recovery_reference_level:       Optional[float] = None
 
 
 class Layer6Input(BaseModel):
@@ -389,3 +392,95 @@ class Layer7Output(BaseModel):
     execution_consumed_trigger_rejected: bool
     execution_consumed_trigger_late:    bool
     updated_trigger_state:              Layer7TriggerState
+
+
+# ---------------------------------------------------------------------------
+# Layer 8 — Execution Readiness Engine
+# ---------------------------------------------------------------------------
+
+class Layer8Input(BaseModel):
+    """
+    Full input bundle consumed by the Layer 8 engine per bar.
+
+    Attributes
+    ----------
+    bar_index                      : Integer positional index of the evaluated bar.
+    candidate_class                : Candidate lifecycle class from Layer 6.
+    candidate_usability            : Operational usability classification from Layer 6.
+    zone_quality                   : Upstream zone quality gate.
+    raw_trigger_state              : Raw 4-value trigger lifecycle state from Layer 7.
+    resolved_30m_profile           : ThirtyMProfile from Layer 4 MTF output.
+    directional_permission         : DP gate status.
+    recovery_requirement_attached  : True when a recovery requirement has been attached.
+    recovery_requirement_satisfied : True when the attached recovery requirement is met.
+    post_event_reset_incomplete    : True when a post-event reset is not yet complete.
+    current_bar_close              : Close price of the current bar.
+    candidate_invalidation_boundary: Structural invalidation boundary price; None if unavailable.
+    recovery_reference_level       : Structural recovery reference price; None if unavailable.
+    """
+    bar_index:                       int
+    candidate_class:                 CandidateClass
+    candidate_usability:             UsabilityClass
+    zone_quality:                    ZoneQuality
+    raw_trigger_state:               TriggerState
+    resolved_30m_profile:            ThirtyMProfile
+    directional_permission:          DPStatus
+    recovery_requirement_attached:   bool
+    recovery_requirement_satisfied:  bool
+    post_event_reset_incomplete:     bool
+    current_bar_close:               float
+    candidate_invalidation_boundary: Optional[float]
+    recovery_reference_level:        Optional[float]
+
+
+class Layer8Output(BaseModel):
+    """
+    Output produced by the Layer 8 engine for a single bar evaluation.
+
+    Attributes
+    ----------
+    bar_index                    : Integer positional index of the evaluated bar.
+    readiness_state              : Final readiness state after overlay application.
+    readiness_cause              : Final cause code after overlay application.
+    pre_overlay_readiness_state  : Table E readiness state before overlay application.
+    pre_overlay_readiness_cause  : Table E cause code before overlay application.
+    overlay_applied              : True when any overlay modified the Table E result.
+    recovery_exception_applied   : True when the recovery exception pathway fired.
+    overlay_reason               : Cause code of the overlay that fired; None if no overlay.
+    """
+    bar_index:                   int
+    readiness_state:             ReadinessState
+    readiness_cause:             ReadinessCause
+    pre_overlay_readiness_state: ReadinessState
+    pre_overlay_readiness_cause: ReadinessCause
+    overlay_applied:             bool
+    recovery_exception_applied:  bool
+    overlay_reason:              Optional[ReadinessCause]
+
+
+# ---------------------------------------------------------------------------
+# Layer 9 — Authorization Engine
+# ---------------------------------------------------------------------------
+
+class Layer9Input(BaseModel):
+    bar_index:                    int
+    readiness_state:              ReadinessState
+    readiness_cause:              ReadinessCause
+    pre_overlay_readiness_state:  ReadinessState
+    pre_overlay_readiness_cause:  ReadinessCause
+    directional_permission:       DPStatus
+    macro_regime:                 MacroRegime
+    raw_trigger_state:            TriggerState
+    candidate_class:              CandidateClass
+    candidate_usability:          UsabilityClass
+    zone_quality:                 ZoneQuality
+
+
+class Layer9Output(BaseModel):
+    bar_index:                    int
+    authorization_state:          AuthorizationState
+    technical_authorization_state: Optional[AuthorizationState]
+    macro_regime_applied:         Optional[MacroRegime]
+    macro_reducer_fired:          bool
+    sanity_failure:               bool
+    sanity_cause:                 Optional[AuthorizationSanityCause]

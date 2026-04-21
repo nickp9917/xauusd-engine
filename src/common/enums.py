@@ -101,6 +101,7 @@ class ReadinessState(str, Enum):
     SETUP_DEVELOPING = "Setup Developing"
     TRIGGER_PENDING  = "Trigger Pending"
     CONTEXT_BLOCKED  = "Context Blocked"
+    RESET_PENDING    = "Reset Pending"
     READY            = "Ready"
     RESTRICTED_READY = "Restricted-Ready"
 
@@ -120,6 +121,8 @@ class ReadinessCause(str, Enum):
     RDY_ZONE_INVALID                 = "RDY_ZONE_INVALID"
     RDY_TRIGGER_SUSPENDED            = "RDY_TRIGGER_SUSPENDED"
     RDY_RECOVERY_INCOMPLETE          = "RDY_RECOVERY_INCOMPLETE"
+    RDY_DP_BLOCKED                   = "RDY_DP_BLOCKED"
+    RDY_SANITY_UNDEFINED_PREDICATE   = "RDY_SANITY_UNDEFINED_PREDICATE"
 
 
 class CandidateTransition(str, Enum):
@@ -205,3 +208,28 @@ class TriggerDiagnosticReason(str, Enum):
     TRG_INVALIDATE                     = "TRG_INVALIDATE"
     TRG_DORMANCY_TERMINATION           = "TRG_DORMANCY_TERMINATION"
     TRG_CONSUMPTION_AFTER_TRIGGER_DEATH = "TRG_CONSUMPTION_AFTER_TRIGGER_DEATH"
+
+
+class AuthorizationState(str, Enum):
+    AUTHORIZED                  = "Authorized"
+    AUTHORIZED_WITH_RESTRICTION = "Authorized-With-Restriction"
+    NOT_AUTHORIZED              = "Not-Authorized"
+
+
+class AuthorizationSanityCause(str, Enum):
+    SANITY_SCHEMA_VIOLATION           = "SANITY_SCHEMA_VIOLATION"
+    SANITY_SCOPE_VIOLATION            = "SANITY_SCOPE_VIOLATION"
+    SANITY_TRIGGER_CLASS_MISMATCH     = "SANITY_TRIGGER_CLASS_MISMATCH"
+    SANITY_READINESS_TRIGGER_CONFLICT = "SANITY_READINESS_TRIGGER_CONFLICT"
+    SANITY_UNDEFINED_PREDICATE        = "SANITY_UNDEFINED_PREDICATE"
+
+
+class AuthorizationPolicy(str, Enum):
+    AUTH_ALLOWED = "AUTH_ALLOWED"
+
+
+class MacroRegime(str, Enum):
+    MACRO_CLEAR      = "MACRO_CLEAR"
+    MACRO_CAUTION    = "MACRO_CAUTION"
+    MACRO_RESTRICTED = "MACRO_RESTRICTED"
+    MACRO_BLOCKED    = "MACRO_BLOCKED"
